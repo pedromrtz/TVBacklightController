@@ -4,31 +4,48 @@ import android.content.Context
 import android.provider.Settings
 import android.util.Log
 
+/**
+ * Changes the Android system brightness setting used by this TV's firmware.
+ *
+ * The upstream project used the vendor-specific global key `picture_backlight`.
+ * This TV exposes brightness through Settings.System.screen_brightness instead.
+ */
 object BacklightController {
 
-    var value = 50
+    var value = 0
         private set
 
-    fun increase(context: Context) {
-        value = (value + 5).coerceAtMost(100)
-        apply(context)
-    }
+    fun increase(context: Context): Boolean = apply(context, STEP)
 
-    fun decrease(context: Context) {
-        value = (value - 5).coerceAtLeast(0)
-        apply(context)
-    }
+    fun decrease(context: Context): Boolean = apply(context, -STEP)
 
-    private fun apply(context: Context) {
-        try {
-            Log.d("TVBACKLIGHT", "Setting global picture_backlight to: $value")
-            val success = Settings.Global.putInt(context.contentResolver, "picture_backlight", value)
+    private fun apply(context: Context, delta: Int): Boolean {
+        return try {
+            val resolver = context.contentResolver
+            val currentBrightness = Settings.System.getInt(resolver, SCREEN_BRIGHTNESS)
+                .coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+            val newBrightness = (currentBrightness + delta)
+                .coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+
+            val success = Settings.System.putInt(resolver, SCREEN_BRIGHTNESS, newBrightness)
             if (!success) {
-                Log.w("TVBACKLIGHT", "Failed to set value via Settings.Global")
+                Log.w(TAG, "Failed to set $SCREEN_BRIGHTNESS")
+                return false
             }
+
+            value = ((newBrightness - MIN_BRIGHTNESS) * 100) /
+                (MAX_BRIGHTNESS - MIN_BRIGHTNESS)
+            Log.d(TAG, "Set $SCREEN_BRIGHTNESS to: $newBrightness ($value%)")
+            true
         } catch (e: Exception) {
-            Log.e("TVBACKLIGHT", "Permission denied or error", e)
-            Log.d("TVBACKLIGHT", "Try granting permission: adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS")
+            Log.e(TAG, "Could not change screen brightness", e)
+            false
         }
     }
+
+    private const val TAG = "TVBACKLIGHT"
+    private const val SCREEN_BRIGHTNESS = "screen_brightness"
+    private const val MIN_BRIGHTNESS = 1
+    private const val MAX_BRIGHTNESS = 255
+    private const val STEP = 13
 }

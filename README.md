@@ -2,7 +2,7 @@
 
 **Adjust your Android TV's backlight directly from the remote—without navigating picture settings.**
 
-TV Backlight Controller is a lightweight Android TV app that maps **Channel Up** and **Channel Down** on a compatible remote to backlight adjustments. Each press changes the requested level by 5%; holding a button repeats the adjustment. A temporary on-screen indicator displays the level tracked by the app.
+TV Backlight Controller is a lightweight Android TV app that maps **Channel Up** and **Channel Down** on a compatible remote to system brightness adjustments. Each press changes the system value by 13; holding a button repeats the adjustment. A temporary on-screen indicator displays the corresponding percentage.
 
 The project was developed and tested by its maintainer on a **Xiaomi Android TV**. Other TV models and firmware versions are not yet confirmed.
 
@@ -26,9 +26,9 @@ The project was developed and tested by its maintainer on a **Xiaomi Android TV*
 - **Minimum Android version:** Android 10 / API 29, as configured by the app.
 - **Not guaranteed:** Other Xiaomi models, Google TV devices, and TVs from other manufacturers.
 
-Android TV vendors can change their settings provider, supported key events, and backlight implementation. This app writes to Android's global `picture_backlight` setting; a TV must actually honor that setting for the backlight to change. Some TVs may ignore it or use a vendor-specific control.
+Android TV vendors can change their settings provider, supported key events, and backlight implementation. This version writes Android's system `screen_brightness` setting. The TV firmware must honor that setting for the display to change. Other TVs may require a different vendor-specific control.
 
-The on-screen percentage is the value tracked by this app, not a hardware brightness measurement. It starts at 50% when the process initializes and changes in 5% steps; it is not currently read back from the TV's actual panel state. If the display already has a different backlight setting, the indicator may not match it until you adjust it.
+The on-screen percentage is derived from `screen_brightness` (range 1–255); it is not a hardware brightness measurement. Each button press changes the system value by 13. The app reads the current setting before applying the change, so the indicator is based on the value written by Android rather than a separate 50% starting point.
 
 ## Installation
 
@@ -74,15 +74,15 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 If ADB is already paired or connected, use the connection method supported by your TV.
 
-### 3. Grant the required system permission
+### 3. Allow the app to modify system settings
 
-The app writes the `picture_backlight` global setting and requires `WRITE_SECURE_SETTINGS`. Grant it through ADB:
+The app writes `Settings.System.screen_brightness` and requires the special `WRITE_SETTINGS` access. Grant it through ADB:
 
 ```bash
-adb shell pm grant com.tv.backlight android.permission.WRITE_SECURE_SETTINGS
+adb shell appops set com.tv.backlight WRITE_SETTINGS allow
 ```
 
-This permission is privileged and normally cannot be granted from the standard Android TV settings interface.
+You can also enable the app under the TV's special app access settings if that option is available in its firmware.
 
 ### 4. Enable the Accessibility service
 
@@ -96,19 +96,19 @@ The service needs key-event filtering so the app can react to Channel Up/Down wh
 
 | Remote action | Result |
 |---|---|
-| Press Channel Up | Increase the tracked level by 5% |
-| Press Channel Down | Decrease the tracked level by 5% |
+| Press Channel Up | Increase system brightness by 13 (about 5% of its range) |
+| Press Channel Down | Decrease system brightness by 13 (about 5% of its range) |
 | Hold Channel Up | Continue increasing after the initial repeat delay |
 | Hold Channel Down | Continue decreasing after the initial repeat delay |
 
-The tracked value is clamped between 0% and 100%. The overlay appears while adjusting and hides automatically after approximately 3 seconds.
+The system value is clamped between 1 and 255. The overlay shows its percentage equivalent and hides automatically after approximately 3 seconds.
 
 ## How it works
 
 1. Android's `AccessibilityService` receives Channel Up/Down key events.
-2. The app adjusts its in-memory level in 5% increments.
-3. It attempts to write that value to `Settings.Global` under `picture_backlight`.
-4. A `TYPE_ACCESSIBILITY_OVERLAY` displays the tracked value.
+2. The app reads `Settings.System.screen_brightness` and changes it by 13.
+3. It writes the new value back to `Settings.System.screen_brightness`, clamped to 1–255.
+4. A `TYPE_ACCESSIBILITY_OVERLAY` displays the percentage equivalent.
 5. A foreground service is started on boot and when the screen turns on, subject to Android and vendor background-service restrictions.
 
 The project does not capture the screen or use a camera. It changes a system setting rather than analyzing video to create ambient lighting.
@@ -129,18 +129,18 @@ The project does not capture the screen or use a camera. It changes a system set
 
 ### The overlay changes, but the physical backlight does not
 
-- Confirm the permission was granted:
+- Confirm `WRITE_SETTINGS` access is allowed:
 
   ```bash
-  adb shell pm grant com.tv.backlight android.permission.WRITE_SECURE_SETTINGS
+  adb shell appops get com.tv.backlight WRITE_SETTINGS
   ```
 
-- Inspect logs for a failed `Settings.Global.putInt` call.
-- The TV firmware may ignore `picture_backlight` or control the panel through a vendor-specific mechanism. This project does not currently include vendor-specific implementations.
+- Inspect logs for a failed `Settings.System.putInt` call.
+- The TV firmware may ignore `screen_brightness` or control the panel through another vendor-specific mechanism.
 
 ### The displayed percentage does not match the TV
 
-The app currently initializes its own tracked value at 50%; it does not read the current value back from the TV before adjusting. This is a known limitation. If you can reproduce behavior on another model, please report it with the TV model and firmware details.
+The overlay percentage is calculated from the brightness value returned by Android. TV firmware can apply additional picture processing, so that percentage may not match a measured panel output. If you can reproduce behavior on another model, please report it with the TV model and firmware details.
 
 ### The service stops after sleep or reboot
 
@@ -149,7 +149,7 @@ Android TV firmware may restrict background services. Confirm Accessibility rema
 ## Privacy and permissions
 
 - The app uses an Accessibility service to observe remote key events.
-- It requests `WRITE_SECURE_SETTINGS` to update the global backlight setting.
+- It requests `WRITE_SETTINGS` to update the system brightness setting.
 - It does not need an account or cloud service for its core behavior.
 - ADB should only be enabled and exposed on trusted networks. Disable wireless debugging when it is no longer needed.
 
