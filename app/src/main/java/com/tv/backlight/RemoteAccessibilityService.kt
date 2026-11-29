@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +23,8 @@ class RemoteAccessibilityService : AccessibilityService() {
 
     private lateinit var windowManager: WindowManager
     private var overlayView: View? = null
+    private var enforcementOverlayView: View? = null
+    private var streamingPackage: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val hideRunnable = Runnable { hideOverlay() }
 
@@ -43,6 +46,8 @@ class RemoteAccessibilityService : AccessibilityService() {
                     Log.d("TVBACKLIGHT", "Screen OFF - System goes to sleep")
                     // 1. Hide the overlay and stop any repeating key action.
                     hideOverlay()
+                    hideEnforcementOverlay()
+                    streamingPackage = null
                     repeatingKey = null
                     handler.removeCallbacksAndMessages(null)
 
@@ -64,6 +69,7 @@ class RemoteAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        BacklightController.refresh(this)
         Log.d("TVBACKLIGHT", "Accessibility connected")
 
         // Register the screen-state receiver when the Accessibility service connects.
@@ -74,7 +80,22 @@ class RemoteAccessibilityService : AccessibilityService() {
         registerReceiver(screenStateReceiver, filter)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null || event.eventType !in WINDOW_EVENTS) return
+
+        val packageName = event.packageName?.toString() ?: return
+        when {
+            packageName in STREAMING_PACKAGES -> {
+                streamingPackage = packageName
+                updateEnforcementOverlay()
+            }
+            packageName == this.packageName || packageName == SYSTEM_UI_PACKAGE -> Unit
+            else -> {
+                streamingPackage = null
+                hideEnforcementOverlay()
+            }
+        }
+    }
 
     override fun onInterrupt() {}
 
@@ -105,7 +126,58 @@ class RemoteAccessibilityService : AccessibilityService() {
             KeyEvent.KEYCODE_CHANNEL_UP -> BacklightController.increase(this)
             KeyEvent.KEYCODE_CHANNEL_DOWN -> BacklightController.decrease(this)
         }
+        if (streamingPackage != null) updateEnforcementOverlay()
         showOverlay()
+    }
+
+    /**
+     * Some video apps request full window brightness. A transparent setting write cannot
+     * override their per-window value, so this trusted accessibility window dims their
+     * composed image to match the system brightness selected by the user.
+     */
+    private fun updateEnforcementOverlay() {
+        if (streamingPackage == null) return
+
+        val brightness = BacklightController.refresh(this) ?: return
+        val opacity = 1f - brightness.toFloat() / MAX_BRIGHTNESS
+        if (opacity <= 0f) {
+            hideEnforcementOverlay()
+            return
+        }
+
+        val view = enforcementOverlayView ?: View(this).apply {
+            setBackgroundColor(Color.BLACK)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }.also { enforcementOverlayView = it }
+        view.alpha = opacity
+
+        if (view.parent == null) {
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                title = "TV Backlight enforcement"
+            }
+            windowManager.addView(view, params)
+        }
+
+        Log.d(
+            TAG,
+            "Enforcing ${BacklightController.value}% brightness over $streamingPackage"
+        )
+    }
+
+    private fun hideEnforcementOverlay() {
+        enforcementOverlayView?.let { view ->
+            if (view.parent != null) windowManager.removeView(view)
+            enforcementOverlayView = null
+        }
     }
 
     private fun showOverlay() {
@@ -149,6 +221,7 @@ class RemoteAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         super.onDestroy()
         hideOverlay()
+        hideEnforcementOverlay()
         handler.removeCallbacksAndMessages(null)
 
         try {
@@ -156,5 +229,29 @@ class RemoteAccessibilityService : AccessibilityService() {
         } catch (e: Exception) {
             Log.e("TVBACKLIGHT", "Receiver not registered", e)
         }
+    }
+
+    private companion object {
+        const val TAG = "TVBACKLIGHT"
+        const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+        const val MAX_BRIGHTNESS = 255
+
+        val WINDOW_EVENTS = setOf(
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        )
+
+        val STREAMING_PACKAGES = setOf(
+            "com.netflix.ninja",
+            "com.crunchyroll.crunchyroid",
+            "com.disney.disneyplus",
+            "com.wbd.stream",
+            "com.amazon.amazonvideo.livingroom",
+            "com.google.android.youtube.tv",
+            "tv.twitch.android.app",
+            "com.plexapp.android",
+            "com.hulu.plus",
+            "com.nathnetwork.xciptv"
+        )
     }
 }

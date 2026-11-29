@@ -19,11 +19,24 @@ object BacklightController {
 
     fun decrease(context: Context): Boolean = apply(context, -STEP)
 
+    fun refresh(context: Context): Int? {
+        return try {
+            val brightness = Settings.System.getInt(
+                context.contentResolver,
+                SCREEN_BRIGHTNESS
+            ).coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+            updateValue(brightness)
+            brightness
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not read screen brightness", e)
+            null
+        }
+    }
+
     private fun apply(context: Context, delta: Int): Boolean {
         return try {
             val resolver = context.contentResolver
-            val currentBrightness = Settings.System.getInt(resolver, SCREEN_BRIGHTNESS)
-                .coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+            val currentBrightness = refresh(context) ?: return false
             val newBrightness = (currentBrightness + delta)
                 .coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
 
@@ -33,14 +46,18 @@ object BacklightController {
                 return false
             }
 
-            value = ((newBrightness - MIN_BRIGHTNESS) * 100) /
-                (MAX_BRIGHTNESS - MIN_BRIGHTNESS)
+            updateValue(newBrightness)
             Log.d(TAG, "Set $SCREEN_BRIGHTNESS to: $newBrightness ($value%)")
             true
         } catch (e: Exception) {
             Log.e(TAG, "Could not change screen brightness", e)
             false
         }
+    }
+
+    private fun updateValue(brightness: Int) {
+        value = ((brightness - MIN_BRIGHTNESS) * 100) /
+            (MAX_BRIGHTNESS - MIN_BRIGHTNESS)
     }
 
     private const val TAG = "TVBACKLIGHT"
