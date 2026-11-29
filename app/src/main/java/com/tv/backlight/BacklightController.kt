@@ -21,10 +21,18 @@ object BacklightController {
 
     fun refresh(context: Context): Int? {
         return try {
-            val brightness = Settings.System.getInt(
-                context.contentResolver,
-                SCREEN_BRIGHTNESS
-            ).coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+            val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            val brightness = if (preferences.contains(DESIRED_BRIGHTNESS)) {
+                preferences.getInt(DESIRED_BRIGHTNESS, DEFAULT_BRIGHTNESS)
+            } else {
+                // Seed the saved target once, before a streaming app can replace the system value.
+                Settings.System.getInt(
+                    context.contentResolver,
+                    SCREEN_BRIGHTNESS
+                ).coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS).also {
+                    preferences.edit().putInt(DESIRED_BRIGHTNESS, it).apply()
+                }
+            }.coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
             updateValue(brightness)
             brightness
         } catch (e: Exception) {
@@ -46,6 +54,10 @@ object BacklightController {
                 return false
             }
 
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(DESIRED_BRIGHTNESS, newBrightness)
+                .apply()
             updateValue(newBrightness)
             Log.d(TAG, "Set $SCREEN_BRIGHTNESS to: $newBrightness ($value%)")
             true
@@ -62,6 +74,9 @@ object BacklightController {
 
     private const val TAG = "TVBACKLIGHT"
     private const val SCREEN_BRIGHTNESS = "screen_brightness"
+    private const val PREFERENCES = "backlight_preferences"
+    private const val DESIRED_BRIGHTNESS = "desired_brightness"
+    private const val DEFAULT_BRIGHTNESS = 128
     private const val MIN_BRIGHTNESS = 1
     private const val MAX_BRIGHTNESS = 255
     private const val STEP = 13
