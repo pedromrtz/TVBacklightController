@@ -138,8 +138,8 @@ class RemoteAccessibilityService : AccessibilityService() {
     private fun updateEnforcementOverlay() {
         if (streamingPackage == null) return
 
-        val brightness = BacklightController.refresh(this) ?: return
-        val opacity = 1f - brightness.toFloat() / MAX_BRIGHTNESS
+        val percentage = BacklightController.refresh(this) ?: return
+        val opacity = 1f - percentage.toFloat() / 100f
         if (opacity <= 0f) {
             hideEnforcementOverlay()
             return
@@ -234,8 +234,6 @@ class RemoteAccessibilityService : AccessibilityService() {
     private companion object {
         const val TAG = "TVBACKLIGHT"
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
-        const val MAX_BRIGHTNESS = 255
-
         val WINDOW_EVENTS = setOf(
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
             AccessibilityEvent.TYPE_WINDOWS_CHANGED

@@ -2,7 +2,7 @@
 
 **Adjust your Android TV's backlight directly from the remote—without navigating picture settings.**
 
-TV Backlight Controller is a lightweight Android TV app that maps **Channel Up** and **Channel Down** on a compatible remote to system brightness adjustments. Each press changes the system value by 13; holding a button repeats the adjustment. A temporary on-screen indicator displays the corresponding percentage.
+TV Backlight Controller is a lightweight Android TV app that maps **Channel Up** and **Channel Down** on a compatible remote to system brightness adjustments. Each press changes the selected level by 5 percentage points; holding a button repeats the adjustment. A temporary on-screen indicator displays the selected percentage.
 
 The project was developed and tested by its maintainer on a **Xiaomi Android TV**. Other TV models and firmware versions are not yet confirmed.
 
@@ -29,7 +29,7 @@ The project was developed and tested by its maintainer on a **Xiaomi Android TV*
 
 Android TV vendors can change their settings provider, supported key events, and backlight implementation. This version writes Android's system `screen_brightness` setting. The TV firmware must honor that setting for the display to change. Other TVs may require a different vendor-specific control.
 
-The on-screen percentage is derived from the selected brightness target (range 1–255); it is not a hardware brightness measurement. Each button press changes the target by 13. The app saves that target separately from Android's current setting, so a streaming app changing the system value while playback opens does not replace the level you selected.
+The on-screen percentage is the selected target in 5-point steps; it is not a hardware brightness measurement. The app converts that target to Android's `screen_brightness` range (1–255) and saves it separately from Android's current setting, so a streaming app changing the system value while playback opens does not replace the level you selected.
 
 Some streaming apps override the system value with a brightness setting on their own window. Android does not let an ordinary app block that window setting. For the supported video apps below, the accessibility service adds a non-interactive black overlay whose opacity follows the selected brightness. This changes the image's apparent brightness rather than the TV panel backlight and may be hidden by an app that blocks accessibility overlays.
 
@@ -101,8 +101,8 @@ The service needs key-event filtering so the app can react to Channel Up/Down wh
 
 | Remote action | Result |
 |---|---|
-| Press Channel Up | Increase system brightness by 13 (about 5% of its range) |
-| Press Channel Down | Decrease system brightness by 13 (about 5% of its range) |
+| Press Channel Up | Increase the selected level by 5 percentage points |
+| Press Channel Down | Decrease the selected level by 5 percentage points |
 | Hold Channel Up | Continue increasing after the initial repeat delay |
 | Hold Channel Down | Continue decreasing after the initial repeat delay |
 
@@ -111,7 +111,7 @@ The system value is clamped between 1 and 255. The overlay shows its percentage 
 ## How it works
 
 1. Android's `AccessibilityService` receives Channel Up/Down key events.
-2. The app loads your saved brightness target (or reads the system value once on first use) and changes it by 13.
+2. The app loads your saved percentage target (or derives it from the system value once on first use) and changes it by 5 points.
 3. It writes the new value back to `Settings.System.screen_brightness`, clamped to 1–255.
 4. On supported streaming apps, a non-interactive `TYPE_ACCESSIBILITY_OVERLAY` follows the saved target and compensates for per-window brightness overrides.
 5. A `TYPE_ACCESSIBILITY_OVERLAY` displays the percentage equivalent while adjusting.
