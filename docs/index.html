@@ -4,16 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <title>TV Backlight Controller — A better picture, one click away</title>
+  <title>TV Backlight — Android TV brightness control</title>
   <meta name="description" content="An open-source Android TV utility that adjusts display backlight from a compatible remote, without navigating picture settings.">
   <meta name="robots" content="index,follow">
-  <meta name="google-site-verification" content="FLze9LVgV8yFpl0aWCUshyU4ntumGT5QbA7Fyfm9tHo">
-  <link rel="canonical" href="https://denyssepta.github.io/TVBacklightController/">
+  <link rel="canonical" href="https://pedromrtz.github.io/TVBacklightController/">
   <meta name="theme-color" content="#101317">
   <meta property="og:type" content="website">
   <meta property="og:title" content="TV Backlight Controller">
   <meta property="og:description" content="Adjust your Android TV's backlight from the remote. No menus, no detours.">
-  <meta property="og:url" content="https://denyssepta.github.io/TVBacklightController/">
+  <meta property="og:url" content="https://pedromrtz.github.io/TVBacklightController/">
   <style>
     :root{color-scheme:dark;--bg:#101317;--surface:#171c21;--surface2:#20262d;--ink:#f1f0e9;--muted:#a2a8ad;--line:#343b42;--amber:#ffbd59;--cyan:#8ed8d2;--sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}a{color:inherit}.wrap{width:min(1140px,calc(100% - 48px));margin:auto}
@@ -32,7 +31,7 @@
 <body>
   <header class="wrap nav">
     <a class="brand" href="./"><span class="brand-mark">B/</span><span>TV Backlight Controller</span></a>
-    <nav class="navlinks" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#compatibility">Compatibility</a><a class="repo" href="https://github.com/DenysSepta/TVBacklightController">View source ↗</a></nav>
+    <nav class="navlinks" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#compatibility">Compatibility</a><a class="repo" href="https://github.com/pedromrtz/TVBacklightController">View source ↗</a></nav>
   </header>
   <main class="wrap">
     <section class="hero">
@@ -40,7 +39,7 @@
         <div class="kicker">A small Android TV utility</div>
         <h1>Picture settings.<br><span>Out of the way.</span></h1>
         <p class="lead">Change your TV's backlight straight from a compatible remote. Channel Up to brighten. Channel Down to dim. No detour through settings menus.</p>
-        <div class="actions"><a class="btn primary" href="https://github.com/DenysSepta/TVBacklightController#installation">Get started <span class="arrow">↗</span></a><a class="btn" href="https://github.com/DenysSepta/TVBacklightController">Browse source <span class="arrow">→</span></a></div>
+        <div class="actions"><a class="btn primary" href="https://github.com/pedromrtz/TVBacklightController#install-on-android-tv">Get started <span class="arrow">↗</span></a><a class="btn" href="https://github.com/pedromrtz/TVBacklightController">Browse source <span class="arrow">→</span></a></div>
       </div>
       <div class="device-stage" aria-label="Illustration of an on-screen backlight level indicator">
         <div class="tv"><div class="screen"><div class="screen-art"></div><div class="osd"><div class="osd-top"><span>BACKLIGHT LEVEL</span><span>65%</span></div><div class="bar"><i></i></div><div class="osd-foot"><span>− DIM</span><span>+ BRIGHT</span></div></div></div></div><div class="tv-stand"></div>
@@ -57,22 +56,22 @@
       </div>
     </section>
     <section class="section" id="compatibility">
-      <div class="section-head"><div><div class="section-label">02 — Under the hood</div><h2>Lightweight by design.<br>Honest about limits.</h2></div><p class="section-intro">The project writes Android's global <code>picture_backlight</code> setting. It doesn't capture video, analyze the image, or generate ambient lighting. Whether the panel responds depends on the TV's firmware.</p></div>
+      <div class="section-head"><div><div class="section-label">02 — Under the hood</div><h2>Lightweight by design.<br>Honest about limits.</h2></div><p class="section-intro">The app writes Android's <code>Settings.System.screen_brightness</code> setting. In selected streaming apps, a black accessibility overlay compensates for apps that set their own window brightness. It doesn't capture or analyze video.</p></div>
       <div class="feature-grid">
         <article class="feature"><div class="feature-top">↗ &nbsp; Remote integration</div><h3>Accessibility key events</h3><p>Uses Android's Accessibility service to detect Channel Up/Down events when the TV exposes them to the service.</p></article>
-        <article class="feature"><div class="feature-top">↗ &nbsp; System setting</div><h3>Global backlight value</h3><p>Requires the privileged <code>WRITE_SECURE_SETTINGS</code> permission, granted through ADB during setup.</p></article>
+        <article class="feature"><div class="feature-top">↗ &nbsp; System setting</div><h3>Saved brightness target</h3><p>Stores the selected 0–100% level and maps it to <code>screen_brightness</code>. A press changes the target by exactly 5 percentage points.</p></article>
         <article class="feature"><div class="feature-top">↗ &nbsp; Persistent service</div><h3>Boot and screen handling</h3><p>Attempts to start its service on boot and when the screen turns on, subject to firmware background-service restrictions.</p></article>
         <article class="feature"><div class="feature-top">↗ &nbsp; On-screen feedback</div><h3>Temporary level indicator</h3><p>Displays the app's tracked percentage in an accessibility overlay. The indicator is not a hardware brightness measurement.</p></article>
       </div>
-      <div class="warning"><strong>Compatibility note</strong><p>Tested by the maintainer on a Xiaomi Android TV; other models and firmware are not yet confirmed. The app starts its internal value at 50% rather than reading the panel's current setting, and some TVs may ignore <code>picture_backlight</code> or use vendor-specific controls.</p></div>
+      <div class="warning"><strong>Compatibility note</strong><p>Tested on a Xiaomi Android TV; other models and firmware are not yet confirmed. Android TV may ignore <code>screen_brightness</code>, and some streaming apps may hide accessibility overlays. The overlay changes apparent image brightness, not the panel's physical backlight.</p></div>
     </section>
     <section class="section">
       <div class="install">
-        <div><div class="section-label">03 — Quick start</div><h2>Build it.<br>Install it.<br>Grant access.</h2><p>Build the Android app, install it over ADB, grant the required system permission, then enable the TV Backlight Accessibility service on the device.</p><div class="install-links"><a href="https://github.com/DenysSepta/TVBacklightController#installation">Full installation guide ↗</a><a href="https://github.com/DenysSepta/TVBacklightController/blob/main/README.md#troubleshooting">Troubleshooting ↗</a></div></div>
-        <div class="code"><div class="comment"># Build the debug APK</div><div class="cmd">./gradlew assembleDebug</div><br><div class="comment"># Connect and install (replace TV_IP)</div><div class="cmd">adb connect TV_IP:5555</div><div class="cmd">adb install app/build/outputs/apk/debug/app-debug.apk</div><br><div class="comment"># Grant permission required for backlight writes</div><div class="cmd">adb shell pm grant com.tv.backlight android.permission.WRITE_SECURE_SETTINGS</div></div>
+        <div><div class="section-label">03 — Quick start</div><h2>Build it.<br>Install it.<br>Grant access.</h2><p>Install the Android app over ADB, allow system brightness changes, then enable TV Backlight under Accessibility settings on the TV.</p><div class="install-links"><a href="https://github.com/pedromrtz/TVBacklightController#install-on-android-tv">Full installation guide ↗</a><a href="https://github.com/pedromrtz/TVBacklightController">Source and releases ↗</a></div></div>
+        <div class="code"><div class="comment"># Build the debug APK</div><div class="cmd">./gradlew assembleDebug</div><br><div class="comment"># Connect and install (replace TV_IP)</div><div class="cmd">adb connect TV_IP:5555</div><div class="cmd">adb install app/build/outputs/apk/debug/app-debug.apk</div><br><div class="comment"># Allow system brightness changes</div><div class="cmd">adb shell appops set com.tv.backlight WRITE_SETTINGS allow</div></div>
       </div>
     </section>
   </main>
-  <footer class="wrap footer"><p>Maintained by <a href="https://github.com/DenysSepta">DenysSepta</a>. Open source under MIT.</p><div class="footer-links"><a href="https://github.com/DenysSepta/TVBacklightController">Repository</a><a href="https://github.com/DenysSepta/TVBacklightController/issues">Report an issue</a><a href="https://github.com/DenysSepta/TVBacklightController/blob/main/LICENSE">License</a></div></footer>
+  <footer class="wrap footer"><p>Maintained by <a href="https://github.com/pedromrtz">pedromrtz</a>. Based on <a href="https://github.com/DenysSepta/TVBacklightController">DenysSepta's original project</a>.</p><div class="footer-links"><a href="https://github.com/pedromrtz/TVBacklightController">Repository</a><a href="https://github.com/pedromrtz/TVBacklightController/issues">Report an issue</a><a href="https://github.com/pedromrtz/TVBacklightController/blob/master/LICENSE">License</a></div></footer>
 </body>
 </html>
