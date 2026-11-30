@@ -45,6 +45,9 @@ Supported streaming app package IDs include Netflix (`com.netflix.ninja`), Crunc
 
 4. Press Channel Up or Channel Down on the remote. The app displays the selected percentage for about three seconds.
 
+> [!IMPORTANT]
+> The 1.0.0 APK is signed with the maintainer's local Android debug certificate. To install an update signed with a different certificate, uninstall the existing app first.
+
 ## Build from source
 
 Requirements: Android SDK, JDK compatible with the Gradle wrapper, and ADB for device installation.
