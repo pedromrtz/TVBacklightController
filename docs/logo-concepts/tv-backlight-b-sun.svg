@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">TV Backlight — Brightness symbol concept</title>
+  <rect width="256" height="256" rx="52" fill="#2B2E31"/>
+  <path fill="#FFFFFF" d="M6 5h3.086l2.207-2.207a1 1 0 0 1 1.414 0L14.914 5H18a1 1 0 0 1 1 1v3.086l2.207 2.207a1 1 0 0 1 0 1.414L19 14.914V18a1 1 0 0 1-1 1h-3.086l-2.207 2.207a1 1 0 0 1-1.414 0L9.086 19H6a1 1 0 0 1-1-1v-3.086l-2.207-2.207a1 1 0 0 1 0-1.414L5 9.086V6a1 1 0 0 1 1-1zm6 3a4 4 0 0 0 0 8 1 1 0 0 0 1-1V9a1 1 0 0 0-1-1z" transform="translate(32 32) scale(8)"/>
+</svg>

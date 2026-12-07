@@ -24,7 +24,7 @@ class RemoteAccessibilityService : AccessibilityService() {
     private lateinit var windowManager: WindowManager
     private var overlayView: View? = null
     private var enforcementOverlayView: View? = null
-    private var streamingPackage: String? = null
+    private var targetPackage: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val hideRunnable = Runnable { hideOverlay() }
 
@@ -47,7 +47,7 @@ class RemoteAccessibilityService : AccessibilityService() {
                     // 1. Hide the overlay and stop any repeating key action.
                     hideOverlay()
                     hideEnforcementOverlay()
-                    streamingPackage = null
+                    targetPackage = null
                     repeatingKey = null
                     handler.removeCallbacksAndMessages(null)
 
@@ -85,14 +85,13 @@ class RemoteAccessibilityService : AccessibilityService() {
 
         val packageName = event.packageName?.toString() ?: return
         when {
-            packageName in STREAMING_PACKAGES -> {
-                streamingPackage = packageName
-                updateEnforcementOverlay()
-            }
-            packageName == this.packageName || packageName == SYSTEM_UI_PACKAGE -> Unit
-            else -> {
-                streamingPackage = null
+            packageName == this.packageName -> {
+                targetPackage = null
                 hideEnforcementOverlay()
+            }
+            packageName != SYSTEM_UI_PACKAGE -> {
+                targetPackage = packageName
+                updateEnforcementOverlay()
             }
         }
     }
@@ -126,17 +125,17 @@ class RemoteAccessibilityService : AccessibilityService() {
             KeyEvent.KEYCODE_CHANNEL_UP -> BacklightController.increase(this)
             KeyEvent.KEYCODE_CHANNEL_DOWN -> BacklightController.decrease(this)
         }
-        if (streamingPackage != null) updateEnforcementOverlay()
+        if (targetPackage != null) updateEnforcementOverlay()
         showOverlay()
     }
 
     /**
-     * Some video apps request full window brightness. A transparent setting write cannot
+     * Some apps request full window brightness. A transparent setting write cannot
      * override their per-window value, so this trusted accessibility window dims their
      * composed image to match the system brightness selected by the user.
      */
     private fun updateEnforcementOverlay() {
-        if (streamingPackage == null) return
+        if (targetPackage == null) return
 
         val percentage = BacklightController.refresh(this) ?: return
         val opacity = 1f - percentage.toFloat() / 100f
@@ -169,7 +168,7 @@ class RemoteAccessibilityService : AccessibilityService() {
 
         Log.d(
             TAG,
-            "Enforcing ${BacklightController.value}% brightness over $streamingPackage"
+            "Enforcing ${BacklightController.value}% brightness over $targetPackage"
         )
     }
 
@@ -239,17 +238,5 @@ class RemoteAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOWS_CHANGED
         )
 
-        val STREAMING_PACKAGES = setOf(
-            "com.netflix.ninja",
-            "com.crunchyroll.crunchyroid",
-            "com.disney.disneyplus",
-            "com.wbd.stream",
-            "com.amazon.amazonvideo.livingroom",
-            "com.google.android.youtube.tv",
-            "tv.twitch.android.app",
-            "com.plexapp.android",
-            "com.hulu.plus",
-            "com.nathnetwork.xciptv"
-        )
     }
 }

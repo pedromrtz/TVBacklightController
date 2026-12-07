@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="256" viewBox="0 0 960 256">
+  <rect width="960" height="256" rx="38" fill="#2B2E31"/>
+  <g transform="translate(22)">
+    <path d="M48 38h160a17 17 0 0 1 17 17v130a17 17 0 0 1-17 17H48a17 17 0 0 1-17-17V55a17 17 0 0 1 17-17Z" fill="none" stroke="#FFFFFF" stroke-width="12"/>
+    <path fill="#FFFFFF" d="M6 5h3.086l2.207-2.207a1 1 0 0 1 1.414 0L14.914 5H18a1 1 0 0 1 1 1v3.086l2.207 2.207a1 1 0 0 1 0 1.414L19 14.914V18a1 1 0 0 1-1 1h-3.086l-2.207 2.207a1 1 0 0 1-1.414 0L9.086 19H6a1 1 0 0 1-1-1v-3.086l-2.207-2.207a1 1 0 0 1 0-1.414L5 9.086V6a1 1 0 0 1 1-1zm6 3a4 4 0 0 0 0 8 1 1 0 0 0 1-1V9a1 1 0 0 0-1-1z" transform="translate(66 67) scale(5.7)"/>
+  </g>
+  <text x="310" y="153" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="82" font-weight="700" letter-spacing="-2">TV Backlight</text>
+</svg>
